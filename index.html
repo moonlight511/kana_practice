@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>假名小练习 | Kana Practice</title>
+<style>
+:root{color-scheme:light;font-family:system-ui,"Microsoft YaHei",sans-serif;color:#182c23;background:#f0f5ef;line-height:1.55}
+*{box-sizing:border-box}body{margin:0}main{max-width:900px;margin:auto;padding:clamp(16px,5vw,44px)}
+header{padding:0 0 18px}.eyebrow{color:#21614e;font-size:.82rem;font-weight:750;letter-spacing:.12em}
+h1{font-size:clamp(2rem,6vw,3.3rem);margin:.15em 0;line-height:1.12}
+h2{font-size:1.22rem;margin:0 0 .65rem}p{margin:.35em 0 1em;color:#40564a}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:16px}
+.panel{min-width:0;padding:clamp(16px,3.5vw,25px);border:1px solid #cfdbd0;border-radius:20px;background:#fff}
+fieldset{padding:0;border:0;margin:0 0 1rem;min-width:0}legend{font-weight:750;margin-bottom:.4rem}
+.pills,.controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:5px 9px;border:1px solid #d0dcd2;border-radius:10px}
+input[type=checkbox]{accent-color:#225a46;width:1.05em;height:1.05em}
+label,button,select{cursor:pointer}
+select,button,input[type=text]{font:inherit;color:inherit;border:1px solid #94aa9e;border-radius:10px;min-height:44px;padding:8px 11px;background:#fff}
+button:hover:not(:disabled){background:#eaf3eb}button.primary{background:#1b5944;color:#fff;border-color:#1b5944;font-weight:700}button.primary:hover:not(:disabled){background:#114333}
+button:disabled,input:disabled{opacity:.55;cursor:not-allowed}
+:focus-visible{outline:3px solid #b05c18;outline-offset:3px}
+.kana{display:flex;width:100%;min-height:144px;align-items:center;justify-content:center;flex-direction:column;background:#eff6ef;font-size:clamp(2.8rem,11vw,5.15rem);font-weight:650;line-height:1.1;margin:.55rem 0 .65rem}
+.kana small{font-size:.85rem;font-weight:500;margin-top:6px;color:#40564a}.kana span{font-family:"Yu Gothic","Hiragino Sans","Noto Sans CJK JP",sans-serif}
+.progress{font-variant-numeric:tabular-nums;font-weight:700;overflow-wrap:anywhere}
+form{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}input[type=text]{flex:1;min-width:115px}
+.feedback{min-height:1.6em;font-weight:650;margin:.6em 0;overflow-wrap:anywhere}.good{color:#166342}.bad{color:#a33c29}
+.small{font-size:.88rem}.audio-note{min-height:1.4em;margin:.45em 0 .65em}
+#missList{padding-left:1.2em;margin:.55em 0}
+[hidden]{display:none!important}
+footer{padding-top:12px;font-size:.85rem;color:#40564a}
+@media(max-width:680px){.grid{grid-template-columns:1fr}.kana{min-height:120px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="eyebrow">KANA PRACTICE · 01</div>
+<h1>假名小练习</h1>
+<p>先看假名，回想读音，再输入罗马音。想核对发音，就点一下假名卡片。</p>
+</header>
+<div class="grid">
+<section class="panel" aria-labelledby="settingsTitle">
+<h2 id="settingsTitle">设置练习</h2>
+<fieldset><legend>文字</legend><div class="pills">
+<label class="pill"><input type="checkbox" name="script" value="h" checked>平假名</label>
+<label class="pill"><input type="checkbox" name="script" value="k">片假名</label>
+</div></fieldset>
+<fieldset><legend>出题范围</legend><div class="pills">
+<label class="pill"><input type="checkbox" name="group" value="base" checked>基本音</label>
+<label class="pill"><input type="checkbox" name="group" value="voiced">浊音＋半浊音</label>
+<label class="pill"><input type="checkbox" name="group" value="yoon">拗音</label>
+</div></fieldset>
+<div class="controls">
+<label for="limit">每轮</label><select id="limit"><option value="10">10 题</option><option value="20">20 题</option><option value="all">所选全部</option></select>
+<button type="button" id="start" class="primary">随机开始</button>
+</div>
+<p class="small" id="pool" role="status"></p>
+<p class="small">可混合两种文字。拗音包含 きゃ、ぎゃ、ぴゃ 等；每轮同一个假名只出一次。</p>
+</section>
+<section class="panel" aria-labelledby="quizTitle">
+<h2 id="quizTitle">开始测试</h2>
+<div id="progress" class="progress" role="status">选好范围后，点「随机开始」</div>
+<button type="button" class="kana" id="speak" disabled aria-label="播放当前假名的日语发音"><span id="glyph" lang="ja">あ</span><small>点击听发音</small></button>
+<p id="audioNote" class="small audio-note" role="status"></p>
+<label for="answer" class="small">输入罗马音</label>
+<form id="quiz">
+<input type="text" id="answer" placeholder="例如 a" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="16" disabled>
+<button type="submit" id="submit" class="primary" disabled>检查答案</button>
+</form>
+<div class="controls"><button type="button" id="skip" disabled>不会，显示答案</button><button type="button" id="next" hidden>下一题</button></div>
+<p id="feedback" class="feedback" role="status"></p>
+<div id="results" hidden>
+<h2>本轮错题</h2>
+<ul id="missList"></ul>
+<button type="button" id="retry">只重练错题</button>
+</div>
+</section>
+</div>
+<footer>发音使用浏览器的日语语音。答题记录只保留在当前页面，刷新后清空。</footer>
+</main>
+<script>
+"use strict";
+
+// 题库：平假名、片假名、首选罗马音。竖线后是可接受的其他拼法。
+const groups = {
+  base: [
+    ["あいうえお","アイウエオ","a i u e o"],
+    ["かきくけこ","カキクケコ","ka ki ku ke ko"],
+    ["さしすせそ","サシスセソ","sa shi|si su se so"],
+    ["たちつてと","タチツテト","ta chi|ti tsu|tu te to"],
+    ["なにぬねの","ナニヌネノ","na ni nu ne no"],
+    ["はひふへほ","ハヒフヘホ","ha hi fu|hu he ho"],
+    ["まみむめも","マミムメモ","ma mi mu me mo"],
+    ["やゆよ","ヤユヨ","ya yu yo"],
+    ["らりるれろ","ラリルレロ","ra ri ru re ro"],
+    ["わをん","ワヲン","wa wo|o n|nn"]
+  ],
+  voiced: [
+    ["がぎぐげご","ガギグゲゴ","ga gi gu ge go"],
+    ["ざじずぜぞ","ザジズゼゾ","za ji|zi zu ze zo"],
+    ["だぢづでど","ダヂヅデド","da ji|di zu|du de do"],
+    ["ばびぶべぼ","バビブベボ","ba bi bu be bo"],
+    ["ぱぴぷぺぽ","パピプペポ","pa pi pu pe po"]
+  ],
+  yoon: [
+    ["き","キ","kya kyu kyo"], ["し","シ","sha|sya shu|syu sho|syo"],
+    ["ち","チ","cha|tya chu|tyu cho|tyo"], ["に","ニ","nya nyu nyo"],
+    ["ひ","ヒ","hya hyu hyo"], ["み","ミ","mya myu myo"], ["り","リ","rya ryu ryo"],
+    ["ぎ","ギ","gya gyu gyo"], ["じ","ジ","ja|zya|jya ju|zyu|jyu jo|zyo|jyo"],
+    ["び","ビ","bya byu byo"], ["ぴ","ピ","pya pyu pyo"]
+  ]
+};
+
+const cards = Object.entries(groups).flatMap(([group, rows]) =>
+  rows.flatMap(([h, k, romaji]) => romaji.split(" ").flatMap((answer, i) => {
+    const hiragana = group === "yoon" ? h + "ゃゅょ"[i] : h[i];
+    const katakana = group === "yoon" ? k + "ャュョ"[i] : k[i];
+    // を/ヲ 在现代标准日语中的常见读法是 o；用片假名避免孤立的 は 被读成助词 wa。
+    const audio = { "ヲ":"オ", "ヂ":"ジ", "ヅ":"ズ" }[katakana] || katakana;
+    return [["h", hiragana], ["k", katakana]].map(([script, kana]) =>
+      ({script, group, kana, audio, answers: answer.split("|")})
+    );
+  }))
+);
+
+const byId = id => document.getElementById(id);
+const selected = name => new Set(Array.from(document.querySelectorAll('input[name="' + name + '"]:checked'), input => input.value));
+let round = [], index = 0, correct = 0, misses = [], phase = "idle";
+
+function configuredCards() {
+  const scripts = selected("script"), kinds = selected("group");
+  return cards.filter(card => scripts.has(card.script) && kinds.has(card.group));
+}
+
+function updatePool() {
+  const size = configuredCards().length;
+  byId("pool").textContent = size ? "当前范围可出 " + size + " 题。设置在开始新一轮时生效。" : "请至少选一种文字和一种出题范围。";
+  byId("start").disabled = !size;
+}
+
+function shuffled(list) {
+  const copy = list.slice();
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function startRound(pool, limit) {
+  if (!pool.length) return;
+  round = shuffled(pool).slice(0, limit);
+  index = 0; correct = 0; misses = [];
+  byId("results").hidden = true;
+  showQuestion();
+}
+
+function showQuestion() {
+  phase = "question";
+  const card = round[index];
+  byId("progress").textContent = "第 " + (index + 1) + " / " + round.length + " 题 · 已答对 " + correct;
+  byId("glyph").textContent = card.kana;
+  byId("speak").disabled = false;
+  byId("audioNote").textContent = "";
+  byId("answer").value = "";
+  byId("answer").disabled = false;
+  byId("submit").disabled = false;
+  byId("skip").disabled = false;
+  byId("next").hidden = true;
+  byId("feedback").textContent = "";
+  byId("feedback").className = "feedback";
+  byId("answer").focus();
+}
+
+function grade(skip) {
+  if (phase !== "question") return;
+  const card = round[index];
+  const typed = byId("answer").value.normalize("NFKC").trim().toLowerCase();
+  if (!typed && !skip) {
+    byId("feedback").textContent = "先输入读音，或点「不会，显示答案」。";
+    byId("answer").focus();
+    return;
+  }
+  phase = "graded";
+  const ok = !skip && card.answers.includes(typed);
+  if (ok) correct++; else misses.push(card);
+  byId("feedback").textContent = (ok ? "答对了！" : skip ? "这题记入错题。" : "这题答错了。") +
+    " " + card.kana + " 的读音写作 " + card.answers[0] + "。";
+  byId("feedback").className = "feedback " + (ok ? "good" : "bad");
+  byId("answer").disabled = byId("submit").disabled = byId("skip").disabled = true;
+  byId("next").textContent = index + 1 === round.length ? "看本轮结果" : "下一题";
+  byId("next").hidden = false;
+  byId("next").focus();
+}
+
+function advance() {
+  if (phase !== "graded") return;
+  if (++index < round.length) { showQuestion(); return; }
+  phase = "finished";
+  byId("progress").textContent = "本轮完成：答对 " + correct + " / " + round.length +
+    " · 正确率 " + Math.round(correct / round.length * 100) + "%";
+  byId("speak").disabled = true;
+  byId("audioNote").textContent = "";
+  byId("next").hidden = true;
+  byId("missList").replaceChildren();
+  for (const card of misses) {
+    const line = document.createElement("li");
+    line.textContent = card.kana + " → " + card.answers.join(" / ");
+    byId("missList").append(line);
+  }
+  byId("missList").hidden = !misses.length;
+  byId("retry").hidden = !misses.length;
+  byId("results").hidden = false;
+  byId("feedback").textContent = misses.length ? "可以只重练刚才的错题。" : "这一轮全对！";
+  (misses.length ? byId("retry") : byId("start")).focus();
+}
+
+function speak() {
+  const card = round[index];
+  if (!card || (phase !== "question" && phase !== "graded")) return;
+  const note = byId("audioNote");
+  const hint = "没能播放日语语音。请检查系统是否已安装日语语音，或换 Chrome / Edge 试试。";
+  if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) {
+    note.textContent = "当前浏览器不支持朗读，仍可以正常答题。";
+    return;
+  }
+  const synth = window.speechSynthesis;
+  const voices = synth.getVoices();
+  const japanese = voices.filter(voice => /^ja(?:[-_]|$)/i.test(voice.lang));
+  const voice = japanese.find(v => v.localService) || japanese[0];
+  if (voices.length && !voice) { note.textContent = hint; return; }
+  synth.cancel();
+  const utterance = new SpeechSynthesisUtterance(card.audio);
+  utterance.lang = "ja-JP";
+  utterance.rate = 0.85;
+  if (voice) utterance.voice = voice;
+  utterance.onstart = () => { if (round[index] === card) note.textContent = "正在播放日语发音。"; };
+  utterance.onend = () => { if (round[index] === card) note.textContent = ""; };
+  utterance.onerror = event => {
+    if (round[index] === card && !["canceled", "interrupted"].includes(event.error)) note.textContent = hint;
+  };
+  note.textContent = "正在请求日语语音…";
+  try { synth.speak(utterance); } catch { note.textContent = hint; }
+}
+
+document.querySelectorAll("input[type=checkbox]").forEach(input => input.addEventListener("change", updatePool));
+byId("start").addEventListener("click", () => {
+  const pool = configuredCards();
+  const option = byId("limit").value;
+  startRound(pool, option === "all" ? pool.length : Number(option));
+});
+byId("quiz").addEventListener("submit", event => { event.preventDefault(); grade(false); });
+byId("skip").addEventListener("click", () => grade(true));
+byId("next").addEventListener("click", advance);
+byId("retry").addEventListener("click", () => startRound(misses, misses.length));
+byId("speak").addEventListener("click", speak);
+updatePool();
+</script>
+</body>
+</html>
